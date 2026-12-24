@@ -22,6 +22,8 @@ var rebuilt := 0
 var flung := 0
 var nearest_exit := 1e6
 var hits: PackedStringArray = []
+var look_from := -1.0                               # --look=a,b: C64 look between these seconds
+var look_to := -1.0
 var storm: ShaderMaterial
 var timed: Array[ShaderMaterial] = []
 var sky_mat: ShaderMaterial
@@ -65,6 +67,8 @@ var bench_from := 0
 
 func _ready() -> void:
 	randomize()
+	for a in OS.get_cmdline_user_args():             # the video is captured with a fixed seed
+		if a.begins_with("--seed="): seed(int(a.substr(7)))
 	var tex := make_noise()
 	storm = shader("storm")
 	storm.set_shader_parameter("noise", tex)
@@ -454,6 +458,10 @@ func read_args() -> void:                           # for tests: -- --shot=file 
 		elif a == "--cows":
 			for i in 80: more_cow()
 		elif a == "--bench": bench = true
+		elif a.begins_with("--look="):
+			look_from = float(a.substr(7).get_slice(",", 0))
+			look_to = float(a.substr(7).get_slice(",", 1))
+		elif a == "--nohelp": help.visible = false
 		elif a.begins_with("--chase="): chase.next = float(a.substr(8))
 		elif a.begins_with("--hit="): hits = a.substr(6).split(",")     # Barn, Silo, Pump, BigTree, Tree, Field
 		elif a == "--run": from_start = true         # with --fixed-fps 30: simulate from 0
@@ -498,6 +506,7 @@ func centre(y: float) -> Vector2:                   # same as shaders/rope.gdsha
 
 func _process(delta: float) -> void:
 	time += delta
+	if look_to > 0.0 and retro != (time > look_from and time < look_to): set_retro(not retro)
 	chase.tick(delta)
 	lure = Vector2.ZERO
 	var draw := chase.pull()

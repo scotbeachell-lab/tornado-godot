@@ -2,3 +2,5 @@
 export/
 *.import.tmp
 __pycache__/
+video/work/
+video/out/*.mp4
